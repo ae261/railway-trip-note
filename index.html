@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="鉄道旅ノート">
+  <meta name="theme-color" content="#1d4ed8">
+  <title>鉄道旅ノート</title>
+  <style>
+    :root {
+      --primary: #1d4ed8;
+      --primary-bg: #eff6ff;
+      --history: #64748b;
+      --history-bg: #f1f5f9;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --danger: #ef4444;
+      --radius: 22px;
+      --nav-h: 72px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+    }
+
+    body {
+      background: #e2e8f0;
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      min-height: 100vh;
+      user-select: none;
+    }
+
+    input, textarea { user-select: text; }
+
+    .app {
+      width: 100%;
+      max-width: 460px;
+      min-height: 100vh;
+      background: var(--bg);
+      padding: 18px 16px calc(var(--nav-h) + 32px + env(safe-area-inset-bottom));
+      position: relative;
+      box-shadow: 0 0 24px rgba(15, 23, 42, 0.08);
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+      padding-top: env(safe-area-inset-top);
+    }
+
+    .header h1 { font-size: 1.35rem; font-weight: 800; letter-spacing: 0.02em; }
+    .back-btn {
+      background: none; border: none; color: var(--primary);
+      font-size: 0.98rem; font-weight: 700; cursor: pointer;
+      padding: 8px 10px 8px 0;
+    }
+
+    .card-list { display: flex; flex-direction: column; gap: 16px; }
+
+    .trip-card {
+      background: var(--card); border-radius: var(--radius); padding: 22px 20px;
+      border: 1px solid var(--border); box-shadow: 0 6px 18px rgba(15, 23, 42, 0.05);
+      cursor: pointer; transition: transform 0.12s ease, box-shadow 0.12s ease;
+      position: relative; overflow: hidden;
+    }
+    .trip-card:active { transform: scale(0.97); }
+    .trip-card::before {
+      content: ""; position: absolute; left: 0; top: 0; bottom: 0;
+      width: 8px; background: var(--primary);
+    }
+    .trip-card.is-history::before { background: var(--history); }
+    .trip-dest { font-size: 1.55rem; font-weight: 800; margin-bottom: 8px; color: var(--text); line-height: 1.25; }
+    .trip-meta { font-size: 0.9rem; color: var(--muted); display: flex; flex-wrap: wrap; gap: 8px 14px; }
+
+    .add-card {
+      background: #fff; border: 2.5px dashed #93c5fd; border-radius: var(--radius);
+      padding: 36px 20px; text-align: center; cursor: pointer; color: var(--primary);
+      font-weight: 800; font-size: 1.1rem; transition: transform 0.12s ease, background 0.15s;
+    }
+    .add-card:active { transform: scale(0.97); background: var(--primary-bg); }
+    .add-card .plus { display: block; font-size: 2rem; margin-bottom: 6px; line-height: 1; }
+
+    .detail-hero {
+      background: var(--card); border-radius: var(--radius); padding: 18px 20px;
+      border: 1px solid var(--border); margin-bottom: 16px;
+    }
+    .detail-hero.is-history { background: var(--history-bg); }
+    .detail-dest { font-size: 1.5rem; font-weight: 800; margin-bottom: 6px; }
+    .detail-meta { font-size: 0.88rem; color: var(--muted); }
+    .section-title { font-size: 0.92rem; font-weight: 800; color: var(--muted); margin: 14px 0 8px; }
+
+    .route-map-box {
+      background: var(--card); border-radius: var(--radius); padding: 16px;
+      border: 1px solid var(--border); margin-bottom: 16px; overflow-x: auto;
+    }
+    .route-track { display: flex; align-items: center; min-width: max-content; padding: 8px 4px; }
+    .station-node { display: flex; flex-direction: column; align-items: center; min-width: 72px; }
+    .station-circle {
+      width: 14px; height: 14px; border-radius: 50%;
+      border: 3px solid var(--primary); background: #fff; margin-bottom: 6px;
+    }
+    .station-circle.is-history { border-color: var(--history); }
+    .station-name-map { font-size: 0.85rem; font-weight: 800; text-align: center; }
+    .line-segment {
+      display: flex; flex-direction: column; align-items: center;
+      min-width: 96px; margin: 0 4px 20px;
+    }
+    .line-bar { width: 100%; height: 4px; background: var(--primary); border-radius: 999px; margin-bottom: 5px; }
+    .line-bar.is-history { background: var(--history); }
+    .line-caption { font-size: 0.72rem; font-weight: 700; color: var(--muted); text-align: center; white-space: nowrap; }
+
+    .day-label {
+      display: inline-block; background: var(--primary); color: #fff;
+      font-size: 0.78rem; font-weight: 700; padding: 4px 10px;
+      border-radius: 999px; margin: 12px 0 10px;
+    }
+    .day-label.is-history { background: var(--history); }
+    .timeline {
+      background: var(--card); border-radius: var(--radius); padding: 14px 16px;
+      border: 1px solid var(--border); margin-bottom: 18px;
+    }
+    .tl-item { display: grid; grid-template-columns: 56px 24px 1fr; gap: 8px; padding: 12px 0; }
+    .tl-item:not(:last-child) { border-bottom: 1px dashed #e2e8f0; }
+    .tl-times {
+      display: flex; flex-direction: column; justify-content: space-between;
+      font-size: 0.88rem; font-weight: 800; text-align: right; padding-right: 4px;
+    }
+    .tl-line-col { display: flex; flex-direction: column; align-items: center; padding: 3px 0; }
+    .dot { width: 11px; height: 11px; border-radius: 50%; border: 3px solid var(--primary); background: #fff; flex-shrink: 0; }
+    .dot.is-history { border-color: var(--history); }
+    .v-line { width: 3px; flex: 1; background: var(--primary); min-height: 44px; margin: 2px 0; }
+    .v-line.is-history { background: var(--history); }
+    .tl-info { display: flex; flex-direction: column; justify-content: space-between; gap: 6px; }
+    .station { font-size: 1rem; font-weight: 800; }
+    .train-tags { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+    .tag-kind { background: var(--primary); color: #fff; font-size: 0.75rem; font-weight: 800; padding: 2px 8px; border-radius: 6px; }
+    .tag-kind.is-history { background: var(--history); }
+    .tag-sub { background: var(--primary-bg); color: var(--primary); font-size: 0.76rem; font-weight: 700; padding: 2px 8px; border-radius: 6px; }
+    .tag-sub.is-history { background: #e2e8f0; color: #334155; }
+    .tl-memo { font-size: 0.8rem; color: var(--muted); }
+    .tl-del { align-self: flex-end; background: none; border: none; color: var(--muted); font-size: 0.76rem; cursor: pointer; text-decoration: underline; }
+
+    .panel {
+      background: var(--card); border-radius: var(--radius); padding: 18px;
+      border: 1px solid var(--border); margin-bottom: 16px;
+    }
+    .panel h3 { font-size: 1rem; margin-bottom: 10px; }
+    label { display: block; font-size: 0.8rem; font-weight: 700; color: var(--muted); margin: 10px 0 4px; }
+    input[type="text"], input[type="date"], input[type="time"], textarea {
+      width: 100%; padding: 11px 12px; border: 1.5px solid var(--border);
+      border-radius: 12px; font-size: 1rem; background: #fff; color: var(--text);
+    }
+    textarea { resize: vertical; min-height: 70px; }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .quick-btns { display: flex; gap: 6px; margin-top: 6px; }
+    .q-btn {
+      flex: 1; border: 1px solid #bfdbfe; background: var(--primary-bg); color: var(--primary);
+      border-radius: 8px; padding: 7px 4px; font-size: 0.78rem; font-weight: 700; cursor: pointer;
+    }
+    .q-btn:active { background: #dbeafe; }
+    .btn {
+      width: 100%; border: none; border-radius: 14px; padding: 14px;
+      font-size: 0.96rem; font-weight: 800; cursor: pointer; margin-top: 12px;
+      transition: transform 0.1s;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-secondary { background: #e2e8f0; color: var(--text); }
+    .btn-danger { background: #fee2e2; color: var(--danger); }
+    .empty { text-align: center; color: var(--muted); padding: 24px 12px; font-size: 0.9rem; }
+
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+      width: 100%; max-width: 460px; height: calc(var(--nav-h) + env(safe-area-inset-bottom));
+      padding-bottom: env(safe-area-inset-bottom); background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border); display: grid; grid-template-columns: 1fr 1fr 1fr;
+      align-items: center; z-index: 100;
+    }
+    .nav-btn {
+      background: none; border: none; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 4px; color: var(--muted);
+      font-size: 0.72rem; font-weight: 700; cursor: pointer; height: 100%;
+    }
+    .nav-btn .icon { font-size: 1.35rem; line-height: 1; }
+    .nav-btn.active { color: var(--primary); }
+    .nav-btn.active-history { color: var(--history); }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div id="home-view">
+      <div class="header"><h1 id="home-title">これからの予定</h1></div>
+      <div id="trip-list" class="card-list"></div>
+    </div>
+
+    <div id="create-view" class="hidden">
+      <div class="header">
+        <button class="back-btn" onclick="showHome()">← 戻る</button>
+        <h1>新しい旅</h1>
+        <span style="width:48px;"></span>
+      </div>
+      <div class="panel">
+        <label>行き先・エリア名（大きく表示されます）</label>
+        <input id="new-dest" type="text" placeholder="例：金沢・北陸">
+        <div class="row-2">
+          <div><label>出発日</label><input id="new-start" type="date"></div>
+          <div><label>帰着日</label><input id="new-end" type="date"></div>
+        </div>
+        <label>主なルート（ざっくり）</label>
+        <input id="new-route" type="text" placeholder="例：大阪 → 金沢">
+        <button class="btn btn-primary" onclick="createTrip()">この旅を登録する</button>
+      </div>
+    </div>
+
+    <div id="detail-view" class="hidden">
+      <div class="header">
+        <button class="back-btn" onclick="showHome()">← 一覧へ</button>
+        <span style="font-size:0.85rem;color:#64748b;font-weight:700;" id="detail-status-label">予定</span>
+      </div>
+
+      <div id="detail-hero" class="detail-hero">
+        <div class="detail-dest" id="detail-dest"></div>
+        <div class="detail-meta" id="detail-meta"></div>
+      </div>
+
+      <div class="section-title">路線図</div>
+      <div id="route-map-container" class="route-map-box"></div>
+
+      <div class="section-title">行程表</div>
+      <div id="timeline-container"></div>
+
+      <button id="open-step-form-btn" class="btn btn-primary" onclick="toggleStepForm(true)">＋ 行程を追加する</button>
+
+      <div id="step-form-panel" class="panel hidden">
+        <h3>行程の追加</h3>
+        <label>日付</label>
+        <input id="step-date" type="date">
+
+        <div class="row-2">
+          <div>
+            <label>出発時刻</label>
+            <input id="step-dep" type="time">
+            <div class="quick-btns">
+              <button class="q-btn" type="button" onclick="shiftTime('step-dep', 5)">+5分</button>
+              <button class="q-btn" type="button" onclick="shiftTime('step-dep', 10)">+10分</button>
+              <button class="q-btn" type="button" onclick="shiftTime('step-dep', 30)">+30分</button>
+            </div>
+          </div>
+          <div>
+            <label>到着時刻</label>
+            <input id="step-arr" type="time">
+            <div class="quick-btns">
+              <button class="q-btn" type="button" onclick="shiftTime('step-arr', 5)">+5分</button>
+              <button class="q-btn" type="button" onclick="shiftTime('step-arr', 10)">+10分</button>
+              <button class="q-btn" type="button" onclick="shiftTime('step-arr', 30)">+30分</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="row-2">
+          <div><label>出発駅</label><input id="step-from" type="text" placeholder="例：大阪"></div>
+          <div><label>到着駅</label><input id="step-to" type="text" placeholder="例：敦賀"></div>
+        </div>
+
+        <label>種別</label>
+        <input id="step-kind" type="text" placeholder="例：特急・新快速">
+
+        <label>行き先（行先・方面）</label>
+        <input id="step-bound" type="text" placeholder="例：敦賀行き">
+
+        <label>のりば</label>
+        <input id="step-platform" type="text" placeholder="例：11番のりば">
+
+        <label>路線名・列車名（任意）</label>
+        <input id="step-train" type="text" placeholder="例：サンダーバード">
+
+        <label>メモ（座席・立ち寄りなど）</label>
+        <input id="step-memo" type="text" placeholder="例：3号車 窓側">
+
+        <button class="btn btn-primary" onclick="addStep()">行程表に追加する</button>
+        <button class="btn btn-secondary" type="button" onclick="toggleStepForm(false)">キャンセル</button>
+      </div>
+
+      <div class="panel">
+        <h3>旅のメモ・感想</h3>
+        <textarea id="detail-note" placeholder="旅の思い出や気づいたことをメモ…" onblur="saveNote()"></textarea>
+        <button class="btn btn-secondary" onclick="saveNote()">メモを保存</button>
+      </div>
+
+      <button id="toggle-status-btn" class="btn btn-secondary" onclick="toggleTripStatus()"></button>
+      <button class="btn btn-danger" onclick="deleteTrip()">この旅を削除する</button>
+    </div>
+  </div>
+
+  <nav class="bottom-nav">
+    <button id="nav-upcoming" class="nav-btn active" onclick="switchTab('upcoming')"><span class="icon">🚃</span><span>予定</span></button>
+    <button id="nav-create" class="nav-btn" onclick="showCreate()"><span class="icon">＋</span><span>追加</span></button>
+    <button id="nav-history" class="nav-btn" onclick="switchTab('history')"><span class="icon">📖</span><span>履歴</span></button>
+  </nav>
+
+  <script>
+    const STORAGE_KEY = "railway_trip_note_v3";
+
+    const sampleTrips = [
+      {
+        id: "t1", dest: "金沢・北陸", startDate: "2026-12-28", endDate: "2026-12-29",
+        route: "大阪 → 金沢", status: "upcoming", note: "近江町市場で海鮮丼を食べたい！",
+        steps: [
+          { id: "s1", date: "2026-12-28", dep: "08:10", arr: "09:30", from: "大阪", to: "敦賀", kind: "特急", platform: "11番のりば", bound: "敦賀行き", train: "サンダーバード", memo: "3号車" },
+          { id: "s2", date: "2026-12-28", dep: "09:42", arr: "10:40", from: "敦賀", to: "金沢", kind: "新幹線", platform: "12番のりば", bound: "敦賀始発・金沢行き", train: "つるぎ", memo: "乗換12分" }
+        ]
+      },
+      {
+        id: "t2", dest: "京都・嵐山", startDate: "2026-11-15", endDate: "2026-11-15",
+        route: "大阪 → 嵯峨嵐山", status: "history", note: "紅葉がとてもきれいだった。",
+        steps: [
+          { id: "s3", date: "2026-11-15", dep: "09:00", arr: "09:45", from: "大阪", to: "京都", kind: "新快速", platform: "7番のりば", bound: "敦賀行き", train: "JR琵琶湖線直通", memo: "" }
+        ]
+      }
+    ];
+
+    let trips = loadTrips();
+    let currentTab = "upcoming";
+    let currentTripId = null;
+
+    function loadTrips() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return sampleTrips;
+        return JSON.parse(raw);
+      } catch {
+        return sampleTrips;
+      }
+    }
+
+    function saveTrips() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(trips));
+    }
+
+    function formatShortDate(d) {
+      if (!d) return "";
+      const [, m, day] = d.split("-");
+      return `${Number(m)}/${Number(day)}`;
+    }
+
+    function updateNav(active) {
+      document.getElementById("nav-upcoming").className = "nav-btn" + (active === "upcoming" ? " active" : "");
+      document.getElementById("nav-create").className = "nav-btn" + (active === "create" ? " active" : "");
+      document.getElementById("nav-history").className = "nav-btn" + (active === "history" ? " active-history" : "");
+    }
+
+    function showHome() {
+      document.getElementById("home-view").classList.remove("hidden");
+      document.getElementById("create-view").classList.add("hidden");
+      document.getElementById("detail-view").classList.add("hidden");
+      updateNav(currentTab);
+      renderHome();
+      window.scrollTo({ top: 0, behavior: "instant" });
+    }
+
+    function showCreate() {
+      document.getElementById("home-view").classList.add("hidden");
+      document.getElementById("create-view").classList.remove("hidden");
+      document.getElementById("detail-view").classList.add("hidden");
+      updateNav("create");
+      const today = new Date().toISOString().slice(0, 10);
+      document.getElementById("new-start").value = today;
+      document.getElementById("new-end").value = today;
+      document.getElementById("new-dest").value = "";
+      document.getElementById("new-route").value = "";
+      window.scrollTo({ top: 0, behavior: "instant" });
+    }
+
+    function showDetail(tripId) {
+      currentTripId = tripId;
+      document.getElementById("home-view").classList.add("hidden");
+      document.getElementById("create-view").classList.add("hidden");
+      document.getElementById("detail-view").classList.remove("hidden");
+      toggleStepForm(false);
+      renderDetail();
+      prepareStepDefaults();
+      window.scrollTo({ top: 0, behavior: "instant" });
+    }
+
+    function switchTab(tab) {
+      currentTab = tab;
+      showHome();
+    }
+
+    function renderHome() {
+      document.getElementById("home-title").textContent =
+        currentTab === "upcoming" ? "これからの予定" : "過去の履歴";
+
+      const listEl = document.getElementById("trip-list");
+      const filtered = trips.filter(t => t.status === currentTab);
+      listEl.innerHTML = "";
+
+      filtered.forEach(trip => {
+        const card = document.createElement("div");
+        card.className = "trip-card" + (trip.status === "history" ? " is-history" : "");
+        card.onclick = () => showDetail(trip.id);
+
+        const dateText = trip.startDate === trip.endDate
+          ? formatShortDate(trip.startDate)
+          : `${formatShortDate(trip.startDate)}〜${formatShortDate(trip.endDate)}`;
+
+        card.innerHTML = `
+          <div class="trip-dest">${escapeHtml(trip.dest)}</div>
+          <div class="trip-meta"><span>${dateText}</span><span>${escapeHtml(trip.route || "ルート未設定")}</span></div>
+        `;
+        listEl.appendChild(card);
+      });
+
+      if (currentTab === "upcoming") {
+        const addCard = document.createElement("div");
+        addCard.className = "add-card";
+        addCard.onclick = showCreate;
+        addCard.innerHTML = `<span class="plus">＋</span>新しい旅をつくる`;
+        listEl.appendChild(addCard);
+      } else if (filtered.length === 0) {
+        listEl.innerHTML = `<div class="empty">まだ完了した旅はありません。</div>`;
+      }
+    }
+
+    function createTrip() {
+      const dest = document.getElementById("new-dest").value.trim();
+      const startDate = document.getElementById("new-start").value;
+      const endDate = document.getElementById("new-end").value || startDate;
+      const route = document.getElementById("new-route").value.trim();
+
+      if (!dest) {
+        alert("行き先・エリア名を入力してください。");
+        return;
+      }
+
+      const newTrip = {
+        id: "t" + Date.now(), dest, startDate, endDate, route,
+        status: "upcoming", note: "", steps: []
+      };
+
+      trips.unshift(newTrip);
+      saveTrips();
+      currentTab = "upcoming";
+      showDetail(newTrip.id);
+    }
+
+    function getSortedSteps(trip) {
+      return [...trip.steps].sort((a, b) => {
+        if (a.date !== b.date) return a.date.localeCompare(b.date);
+        return a.dep.localeCompare(b.dep);
+      });
+    }
+
+    function renderRouteMap(sortedSteps, isHistory) {
+      const mapEl = document.getElementById("route-map-container");
+      if (sortedSteps.length === 0) {
+        mapEl.innerHTML = `<div class="empty">行程を追加すると路線図がつながります。</div>`;
+        return;
+      }
+
+      const hClass = isHistory ? " is-history" : "";
+      let html = `<div class="route-track">`;
+
+      sortedSteps.forEach((step, idx) => {
+        html += `
+          <div class="station-node">
+            <div class="station-circle${hClass}"></div>
+            <div class="station-name-map">${escapeHtml(step.from)}</div>
+          </div>
+          <div class="line-segment">
+            <div class="line-bar${hClass}"></div>
+            <div class="line-caption">${escapeHtml(step.kind || step.train || "移動")}</div>
+          </div>
+        `;
+
+        const isLastStep = idx === sortedSteps.length - 1;
+        const nextStep = sortedSteps[idx + 1];
+        if (isLastStep || (nextStep && nextStep.from !== step.to)) {
+          html += `
+            <div class="station-node">
+              <div class="station-circle${hClass}"></div>
+              <div class="station-name-map">${escapeHtml(step.to)}</div>
+            </div>
+          `;
+        }
+      });
+
+      html += `</div>`;
+      mapEl.innerHTML = html;
+    }
+
+    function renderDetail() {
+      const trip = trips.find(t => t.id === currentTripId);
+      if (!trip) return showHome();
+
+      const isHistory = trip.status === "history";
+      const hClass = isHistory ? " is-history" : "";
+      updateNav(isHistory ? "history" : "upcoming");
+
+      document.getElementById("detail-status-label").textContent = isHistory ? "過去の履歴" : "これからの予定";
+      document.getElementById("detail-hero").className = "detail-hero" + hClass;
+      document.getElementById("detail-dest").textContent = trip.dest;
+
+      const dateText = trip.startDate === trip.endDate
+        ? formatShortDate(trip.startDate)
+        : `${formatShortDate(trip.startDate)}〜${formatShortDate(trip.endDate)}`;
+      document.getElementById("detail-meta").textContent = `${dateText}　${trip.route || ""}`;
+      document.getElementById("detail-note").value = trip.note || "";
+
+      document.getElementById("toggle-status-btn").textContent = isHistory
+        ? "「これからの予定」に戻す"
+        : "この旅を完了にして履歴へ移す";
+
+      const sorted = getSortedSteps(trip);
+      renderRouteMap(sorted, isHistory);
+
+      const container = document.getElementById("timeline-container");
+      if (sorted.length === 0) {
+        container.innerHTML = `<div class="timeline"><div class="empty">まだ行程が登録されていません。<br>「行程を追加する」から登録できます。</div></div>`;
+        return;
+      }
+
+      const groups = {};
+      sorted.forEach(s => {
+        if (!groups[s.date]) groups[s.date] = [];
+        groups[s.date].push(s);
+      });
+
+      container.innerHTML = "";
+      Object.keys(groups).sort().forEach((date, idx) => {
+        const label = document.createElement("div");
+        label.className = "day-label" + hClass;
+        label.textContent = `${idx + 1}日目（${formatShortDate(date)}）`;
+        container.appendChild(label);
+
+        const tl = document.createElement("div");
+        tl.className = "timeline";
+
+        groups[date].forEach(step => {
+          const badges = [];
+          if (step.kind) badges.push(`<span class="tag-kind${hClass}">${escapeHtml(step.kind)}</span>`);
+          if (step.bound) badges.push(`<span class="tag-sub${hClass}">${escapeHtml(step.bound)}</span>`);
+          if (step.platform) badges.push(`<span class="tag-sub${hClass}">${escapeHtml(step.platform)}</span>`);
+          if (step.train) badges.push(`<span class="tag-sub${hClass}">${escapeHtml(step.train)}</span>`);
+
+          const item = document.createElement("div");
+          item.className = "tl-item";
+          item.innerHTML = `
+            <div class="tl-times"><span>${escapeHtml(step.dep)}</span><span>${escapeHtml(step.arr)}</span></div>
+            <div class="tl-line-col"><div class="dot${hClass}"></div><div class="v-line${hClass}"></div><div class="dot${hClass}"></div></div>
+            <div class="tl-info">
+              <div class="station">${escapeHtml(step.from)}</div>
+              <div class="train-tags">${badges.join("")}</div>
+              ${step.memo ? `<div class="tl-memo">${escapeHtml(step.memo)}</div>` : ""}
+              <div class="station">${escapeHtml(step.to)}</div>
+              <button class="tl-del" onclick="deleteStep('${step.id}')">削除</button>
+            </div>
+          `;
+          tl.appendChild(item);
+        });
+        container.appendChild(tl);
+      });
+    }
+
+    function toggleStepForm(show) {
+      const panel = document.getElementById("step-form-panel");
+      const openButton = document.getElementById("open-step-form-btn");
+      if (!panel || !openButton) return;
+
+      panel.classList.toggle("hidden", !show);
+      openButton.classList.toggle("hidden", show);
+
+      if (show) {
+        prepareStepDefaults();
+        panel.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    }
+
+    function prepareStepDefaults() {
+      const trip = trips.find(t => t.id === currentTripId);
+      if (!trip) return;
+
+      const sorted = getSortedSteps(trip);
+      const last = sorted[sorted.length - 1];
+      document.getElementById("step-date").value = last
+        ? last.date
+        : (trip.startDate || new Date().toISOString().slice(0, 10));
+      document.getElementById("step-dep").value = last ? last.arr : "09:00";
+      document.getElementById("step-arr").value = addMinutes(document.getElementById("step-dep").value, 30);
+      document.getElementById("step-from").value = last ? last.to : "";
+      document.getElementById("step-to").value = "";
+      document.getElementById("step-kind").value = "";
+      document.getElementById("step-platform").value = "";
+      document.getElementById("step-bound").value = "";
+      document.getElementById("step-train").value = "";
+      document.getElementById("step-memo").value = "";
+    }
+
+    function addMinutes(timeStr, mins) {
+      if (!timeStr) return "09:00";
+      const [h, m] = timeStr.split(":").map(Number);
+      const total = (h * 60 + m + mins + 1440) % 1440;
+      const nh = String(Math.floor(total / 60)).padStart(2, "0");
+      const nm = String(total % 60).padStart(2, "0");
+      return `${nh}:${nm}`;
+    }
+
+    function shiftTime(inputId, mins) {
+      const el = document.getElementById(inputId);
+      el.value = addMinutes(el.value || "09:00", mins);
+    }
+
+    function addStep() {
+      const trip = trips.find(t => t.id === currentTripId);
+      if (!trip) return;
+
+      const date = document.getElementById("step-date").value;
+      const dep = document.getElementById("step-dep").value;
+      const arr = document.getElementById("step-arr").value;
+      const from = document.getElementById("step-from").value.trim();
+      const to = document.getElementById("step-to").value.trim();
+      const kind = document.getElementById("step-kind").value.trim();
+      const platform = document.getElementById("step-platform").value.trim();
+      const bound = document.getElementById("step-bound").value.trim();
+      const train = document.getElementById("step-train").value.trim();
+      const memo = document.getElementById("step-memo").value.trim();
+
+      if (!date || !dep || !arr || !from || !to) {
+        alert("日付・時刻・出発駅・到着駅を入力してください。");
+        return;
+      }
+
+      trip.steps.push({
+        id: "s" + Date.now(), date, dep, arr, from, to,
+        kind, platform, bound, train, memo
+      });
+
+      saveTrips();
+      renderDetail();
+      toggleStepForm(false);
+      prepareStepDefaults();
+    }
+
+    function deleteStep(stepId) {
+      const trip = trips.find(t => t.id === currentTripId);
+      if (!trip) return;
+      trip.steps = trip.steps.filter(s => s.id !== stepId);
+      saveTrips();
+      renderDetail();
+    }
+
+    function saveNote() {
+      const trip = trips.find(t => t.id === currentTripId);
+      if (!trip) return;
+      trip.note = document.getElementById("detail-note").value;
+      saveTrips();
+    }
+
+    function toggleTripStatus() {
+      const trip = trips.find(t => t.id === currentTripId);
+      if (!trip) return;
+      trip.status = trip.status === "upcoming" ? "history" : "upcoming";
+      saveTrips();
+      currentTab = trip.status;
+      renderDetail();
+    }
+
+    function deleteTrip() {
+      if (!confirm("この旅のデータを削除しますか？")) return;
+      trips = trips.filter(t => t.id !== currentTripId);
+      saveTrips();
+      showHome();
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    renderHome();
+  </script>
+</body>
+</html>
